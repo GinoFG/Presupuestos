@@ -74,7 +74,6 @@ body{font-family:Arial,sans-serif;font-size:14px;background:#f5f5f5}
 .pres-table td{border:0.5px solid #ccc;padding:5px 6px;vertical-align:top}.pres-table tbody tr:nth-child(even) td{background:#f4f7fc}.pres-table tbody tr:nth-child(odd) td{background:#ffffff}
 .tcen{text-align:center}.tnum{text-align:right}
 .pres-total td{background:#1a3c6e;color:#fff;font-weight:700;border-top:1.5px solid #1a3c6e}
-.pres-cond{margin-top:30px}
 .pres-cond h4{font-size:10.5px;font-weight:700;text-decoration:none;text-align:center;margin:16px 0 8px;padding-top:14px;border-top:1px solid #ccc}
 .pres-cond ol{padding-left:16px;font-size:9.5px;line-height:2}
 .pres-cond li{margin-bottom:2px}
@@ -107,9 +106,6 @@ body{font-family:Arial,sans-serif;font-size:14px;background:#f5f5f5}
       </label>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600">
         <input type="radio" name="categoria" value="end" onchange="cambiarCategoria(this.value)"> 🔬 END
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600">
-        <input type="radio" name="categoria" value="bienes" onchange="cambiarCategoria(this.value)"> 📦 Bienes
       </label>
       <span id="categoria-badge" style="margin-left:auto;font-size:11px;color:#1a3c6e;background:#dde8ff;padding:4px 10px;border-radius:20px;font-weight:600">Condiciones: Planta</span>
     </div>
@@ -791,7 +787,7 @@ let ASESORAS=[
   {n:"Tiffani Bottini",tel:"934 994 748",email:"ventas02@esi-peru.net"},
   {n:"Elvia Gonzalez",tel:"987 184 669",email:"ventas03@esi-peru.net"},
   {n:"ESI SA",tel:"984 237 657",email:"acomercial@esi-peru.net"},
-  {n:"Fabiana Rodriguez",tel:"984 236 836",email:"ventas01@esi-peru.net"}
+  {n:"Fabiana Rodriguez",tel:"984 236 836",email:"acomercial@esi-peru.net"}
 ];
 
 let itemCount=0;
@@ -1080,28 +1076,7 @@ function buildCondicionesHTML(d){
   const cat = document.querySelector('input[name=categoria]:checked')?.value || 'planta';
   if(cat === 'embarcaciones') return buildCondicionesEmbarcaciones(d);
   if(cat === 'end') return buildCondicionesEND(d);
-  if(cat === 'bienes') return buildCondicionesBienes(d);
   return buildCondicionesPlanta(d);
-}
-
-function buildCondicionesBienes(d){
-  return `<div class="pres-cond"><h4><span style="border-bottom:1.5px solid #222;padding-bottom:3px">CONDICIONES COMERCIALES DEL SERVICIO</span></h4>
-    <ol>
-      <li>Forma de Pago: <strong>50% ADELANTADO Y 50% CONTRA ENTREGA</strong></li>
-      <li>Los precios no incluyen IGV.</li>
-      <li>Validez de la oferta: ${d.validez}.</li>
-      <li>Garantía: 3 meses.</li>
-      <li>Cuentas de pago:</li>
-    </ol>
-    <div class="ctas"><strong>ELECTRONIC SYSTEMS INTERNATIONAL S.A. — RUC 20100685095</strong><br>
-    <strong>BANCO DE CRÉDITO</strong><br>
-    Cta. Cte. Dólares N° 192-2199296-1-19 | CCI N° 002-192-002199296119-39<br>
-    Cta. Cte. Soles N° 192-2323000-0-46 | CCI N° 002-192-002323000046-37<br>
-    CTA. CTE. DETRACCIÓN BCO. NACIÓN N° 00-000364746</div>
-    <ol start="6" style="padding-left:16px;font-size:9.5px;line-height:2">
-      <li>Además del pago por medio de Transferencia Bancaria, Cheques, Cheque de Gerencia, <strong>ELECTRONIC SYSTEMS INTERNATIONAL S.A.</strong>, acepta las siguientes formas de pago: Factoring o Pronto pago, el Cliente deberá informar la entidad bancaria con la cual tiene el convenio para efectuar los trámites respectivos de inscripción al siguiente correo <span style="color:#d00;font-weight:700">esi@esi-peru.net</span></li>
-    </ol>
-  </div>`;
 }
 
 function buildCondicionesPlanta(d){
@@ -1162,7 +1137,6 @@ function buildCondicionesEND(d){
 function buildCondGeneralesHTML(d){
   const cat = document.querySelector('input[name=categoria]:checked')?.value || 'planta';
   if(cat === 'embarcaciones') return buildGeneralesEmbarcaciones(d);
-  if(cat === 'bienes') return ''; // Venta de bienes: sin condiciones generales de servicio
   return buildGeneralesPlanta(d);
 }
 
@@ -1335,43 +1309,29 @@ async function generarPDF(){
   const containerTop = contenedor.getBoundingClientRect().top;
 
   // ── PASO 2: Registrar posiciones TOP y BOTTOM de cada elemento ──
-  // Candidatos de corte: arriba/abajo de cualquier elemento y arriba de cada línea de texto.
-  // Obstáculos: líneas de texto e imágenes (un corte no puede caer dentro de ellos).
-  const candSet = new Set([0]);
-  const obstaculos = [];       // [top, bottom]
-  const encabezados = [];      // bottoms de títulos (no cortar justo debajo)
-  const rel = r => [Math.round(r.top - containerTop), Math.round(r.bottom - containerTop)];
-  contenedor.querySelectorAll('*').forEach(el=>{
-    const [t,b] = rel(el.getBoundingClientRect());
-    if(t>0 && t<alturaTotal) candSet.add(t);
-    if(b>0 && b<=alturaTotal) candSet.add(b);
-    if(el.tagName==='IMG' && b>t) obstaculos.push([t,b]);
-    if(el.tagName==='H4' || el.classList.contains('condgen-title') || el.classList.contains('condgen-sub') || el.classList.contains('pres-num')) encabezados.push(b);
-  });
-  const walker = document.createTreeWalker(contenedor, NodeFilter.SHOW_TEXT);
-  let nodo;
-  while((nodo = walker.nextNode())){
-    if(!nodo.textContent.trim()) continue;
-    const rg = document.createRange();
-    rg.selectNodeContents(nodo);
-    for(const r of rg.getClientRects()){
-      if(r.height < 2) continue;
-      const [t,b] = rel(r);
-      obstaculos.push([t,b]);
-      if(t>0 && t<alturaTotal) candSet.add(t);
+  const puntosSet = new Set([0]);
+  function registrar(el){
+    const hijos = el.children;
+    for(let i=0;i<hijos.length;i++){
+      const h = hijos[i];
+      const r = h.getBoundingClientRect();
+      const t = Math.round(r.top - containerTop);
+      const b = Math.round(r.bottom - containerTop);
+      if(t>0 && t<alturaTotal) puntosSet.add(t);
+      if(b>0 && b<=alturaTotal) puntosSet.add(b);
+      const tag = h.tagName;
+      if(tag==='OL'||tag==='UL'||tag==='TBODY') registrar(h);
     }
   }
+  registrar(contenedor);
   document.body.removeChild(contenedor);
 
-  const cortePermitido = y => {
-    for(const [t,b] of obstaculos){ if(y > t+1 && y < b-1) return false; }
-    for(const hb of encabezados){ if(y >= hb-1 && y <= hb+14) return false; }
-    return true;
-  };
-  const puntos = Array.from(candSet).sort((a,b)=>a-b).filter(cortePermitido);
+  const puntos = Array.from(puntosSet).sort((a,b)=>a-b);
 
-  // ── PASO 3: Calcular cortes (nunca partiendo una línea de texto) ──
-  const MIN_PG = 80; // evita páginas casi vacías
+  // ── PASO 3: Calcular cortes entre elementos ──
+  // Altura mínima de página: al menos 40% del BODY_H para evitar páginas casi vacías
+  const MIN_PG = BODY_H * 0.4;
+
   const cortes = [0];
   while(true){
     const ultimo = cortes[cortes.length-1];
@@ -1379,14 +1339,23 @@ async function generarPDF(){
     const limite = ultimo + BODY_H;
     if(limite >= alturaTotal) break;
 
-    // Último punto válido que cabe en la página actual
+    // Buscar el primer punto que supera el límite
     let corteIdeal = limite;
-    for(let j=puntos.length-1;j>=0;j--){
-      if(puntos[j] <= limite && puntos[j] > ultimo + MIN_PG){
-        corteIdeal = puntos[j];
+    for(let i=0;i<puntos.length;i++){
+      if(puntos[i] > limite){
+        // Retroceder: buscar el TOP más cercano que sea > ultimo + MIN_PG
+        // Esto garantiza que cada página tenga contenido suficiente
+        for(let j=i-1;j>=0;j--){
+          if(puntos[j] > ultimo + MIN_PG){
+            corteIdeal = puntos[j];
+            break;
+          }
+        }
         break;
       }
     }
+    // Si corteIdeal sigue siendo <= ultimo + MIN_PG, forzar el límite completo
+    if(corteIdeal <= ultimo + MIN_PG) corteIdeal = limite;
     cortes.push(corteIdeal);
   }
   cortes.push(alturaTotal);
@@ -2159,7 +2128,7 @@ calcTotal();
 }
 
 function cambiarCategoria(val){
-  const labels = {planta:'Planta', embarcaciones:'Embarcaciones', end:'END', bienes:'Bienes'};
+  const labels = {planta:'Planta', embarcaciones:'Embarcaciones', end:'END'};
   const badge = document.getElementById('categoria-badge');
   if(badge) badge.textContent = 'Condiciones: ' + (labels[val]||val);
 }
